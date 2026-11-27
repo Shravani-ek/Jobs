@@ -1639,7 +1639,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
+import {
+  registrationState,
+  updateRegistrationState,
+} from "../data/companyRegistration";
 import {
   Building2,
   Settings,
@@ -1677,9 +1681,18 @@ withDefaults(
 /* -------------------------------------------------------------
    STATE: Data for each section (Initially empty to match screenshot)
 ------------------------------------------------------------- */
-const companyAbout = ref("");
+const companyAbout = ref(registrationState.aboutCompany || "");
 const companyMission = ref("");
 const companyVision = ref("");
+
+watch(
+  () => registrationState.aboutCompany,
+  (newAbout) => {
+    if (newAbout) {
+      companyAbout.value = newAbout;
+    }
+  }
+);
 
 export interface ServiceItem {
   id: string | number;
@@ -2269,6 +2282,7 @@ function saveModalData() {
 
   if (activeModal.value === "about") {
     companyAbout.value = val;
+    updateRegistrationState({ aboutCompany: val });
   } else if (activeModal.value === "mission") {
     companyMission.value = val;
   } else if (activeModal.value === "vision") {

@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import CompanyPreview from "../components/CompanyPreview.vue";
+import {
+  registrationState,
+  previewCompanyName,
+  previewLegalInfo,
+  previewLocation,
+  previewTagline,
+  previewWebsite,
+  previewTaxStatus,
+  previewVerified,
+} from "../data/companyRegistration";
 
 import {
-  Eye,
   FileText,
   ShieldCheck,
   Upload,
   ArrowLeft,
   ArrowRight,
-  Building2,
-  MapPin,
-  Users,
-  CalendarDays,
-  Globe,
 } from "lucide-vue-next";
 
 const emit = defineEmits<{
@@ -25,14 +29,35 @@ const emit = defineEmits<{
    FORM DATA
 --------------------------------- */
 
-const cin = ref("");
-const llpin = ref("");
-const pan = ref("");
-const gstin = ref("");
-const udyam = ref("");
+const cin = computed({
+  get: () => registrationState.cin,
+  set: (v: string) => { registrationState.cin = v; }
+});
+const llpin = computed({
+  get: () => registrationState.llpin,
+  set: (v: string) => { registrationState.llpin = v; }
+});
+const pan = computed({
+  get: () => registrationState.pan,
+  set: (v: string) => { registrationState.pan = v; }
+});
+const gstin = computed({
+  get: () => registrationState.gstin,
+  set: (v: string) => { registrationState.gstin = v; }
+});
+const udyam = computed({
+  get: () => registrationState.udyam,
+  set: (v: string) => { registrationState.udyam = v; }
+});
 
-const documentType = ref("Certificate of Incorporation");
-const documentNumber = ref("");
+const documentType = computed({
+  get: () => registrationState.documentType,
+  set: (v: string) => { registrationState.documentType = v; }
+});
+const documentNumber = computed({
+  get: () => registrationState.documentNumber,
+  set: (v: string) => { registrationState.documentNumber = v; }
+});
 
 const selectedFile = ref<File | null>(null);
 
@@ -91,17 +116,6 @@ const legalFields = [
 ];
 
 /* ---------------------------------
-   PREVIEW DATA
---------------------------------- */
-
-const companyName = ref("jhgbjh");
-const industry = ref("Software & IT Services");
-const legalType = ref("Private");
-const location = ref("Amravati, Maharashtra");
-const companySize = ref("11-50 employees");
-const foundedYear = ref("2026");
-
-/* ---------------------------------
    FILE UPLOAD
 --------------------------------- */
 
@@ -110,6 +124,7 @@ function handleFileUpload(event: Event) {
 
   if (input.files && input.files.length > 0) {
     selectedFile.value = input.files[0];
+    registrationState.uploadedFileName = input.files[0].name;
   }
 }
 
@@ -140,39 +155,20 @@ function updateField(
   field.value = sanitizeInput(target.value);
 }
 
-/* ---------------------------------
-   PREVIEW STATUS
---------------------------------- */
-
-const hasVerificationData = computed(() => {
-  return (
-    cin.value.trim() ||
-    llpin.value.trim() ||
-    pan.value.trim() ||
-    gstin.value.trim() ||
-    udyam.value.trim() ||
-    selectedFile.value
-  );
-});
-
-const securityItems = [
-  "Invalid characters stripped instantly on keystroke",
-  "Search bar blocks special symbols",
-  "PAN, GSTIN & Phone strictly filtered per field rules",
-];
 </script>
 
 <template>
   <div class="flex h-full min-h-0 w-full flex-1 overflow-hidden bg-slate-50">
-    <div class="grid h-full min-h-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="grid h-full min-h-0 w-full grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
 
       <!-- =====================================================
            LEFT : LEGAL & TAX FORM
       ====================================================== -->
 
       <section
-        class="legal-tax-scroll h-full min-h-0 overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        class="flex h-full min-h-0 flex-col rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden"
       >
+        <div class="legal-tax-scroll min-h-0 flex-1 overflow-y-auto p-6 pb-4">
 
         <!-- HEADER -->
         <div
@@ -282,6 +278,7 @@ const securityItems = [
                 v-model="documentType"
                 class="h-8 w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 pr-10 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
               >
+                <option value="" disabled selected>Select document type</option>
                 <option
                   v-for="type in documentTypes"
                   :key="type"
@@ -382,34 +379,29 @@ const securityItems = [
 
         </div>
 
+        </div>
         <!-- =================================================
-             FOOTER BUTTONS
+             FOOTER BUTTONS (FIXED AT BOTTOM)
         ================================================== -->
-
-        <div
-          class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5"
-        >
-
+        <div class="shrink-0 sticky bottom-0 z-20 flex items-center justify-between border-t border-slate-200 bg-white px-4 sm:px-5 py-2 rounded-b-lg shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
           <button
             type="button"
             @click="emit('back')"
-            class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 cursor-pointer"
           >
-            <ArrowLeft class="h-4 w-4" />
-            Back
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>Back</span>
           </button>
 
           <button
             type="button"
             @click="emit('continue')"
-            class="inline-flex h-10 items-center gap-2 rounded-lg bg-violet-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#4338CA] focus:outline-none focus:ring-2 focus:ring-indigo-200 cursor-pointer"
           >
-            Continue
-            <ArrowRight class="h-4 w-4" />
+            <span>Save &amp; Continue</span>
+            <ArrowRight class="h-3.5 w-3.5" />
           </button>
-
         </div>
-
       </section>
 
 
@@ -417,245 +409,23 @@ const securityItems = [
            RIGHT : LIVE CARD PREVIEW
       ====================================================== -->
 
-      <aside class="legal-tax-scroll h-full min-h-0 min-w-0 overflow-y-auto space-y-4 pr-1">
+      <aside class="custom-scroll h-full min-h-0 min-w-0 overflow-y-auto pr-1">
         <CompanyPreview
-          :company-name="companyName"
-          :industry="industry"
-          :legal-info="cin || llpin || 'Legal company name'"
-          :location="location"
-          :company-size="companySize"
-          :founded-year="foundedYear"
-          :tax-status="hasVerificationData ? 'Documents Added' : 'Pending Docs'"
-          verified
+          :company-name="previewCompanyName"
+          :industry="registrationState.industry"
+          :legal-info="previewLegalInfo"
+          :location="previewLocation"
+          :company-size="registrationState.companySize"
+          :organization-type="registrationState.organizationType"
+          :founded-year="registrationState.foundedYear"
+          :tagline="previewTagline"
+          :website="previewWebsite"
+          :logo-url="registrationState.logoUrl"
+          :cover-url="registrationState.coverUrl"
+          :tax-status="previewTaxStatus"
+          :verified="previewVerified"
+          profile-label="View Company Profile"
         />
-        <div v-if="false">
-
-        <!-- PREVIEW HEADER -->
-
-        <div class="flex items-center justify-between px-1">
-
-          <div class="flex items-center gap-3">
-            <Eye class="h-4 w-4 text-indigo-600" />
-
-            <span
-              class="text-xs font-bold uppercase tracking-wide text-slate-500"
-            >
-              Live Card Preview
-            </span>
-          </div>
-
-          <span class="text-xs text-slate-400">
-            Employer Profile
-          </span>
-
-        </div>
-
-
-        <!-- PREVIEW CARD -->
-
-        <div
-          class="mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-        >
-          <div class="p-5">
-
-            <!-- COMPANY HEADER -->
-
-            <div class="flex items-start gap-3">
-
-              <div
-                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-indigo-50"
-              >
-                <Building2
-                  class="h-7 w-7 text-violet-600"
-                />
-              </div>
-
-              <div class="min-w-0">
-
-                <div class="flex items-center gap-1.5">
-
-                  <h3
-                    class="truncate text-base font-bold text-slate-900"
-                  >
-                    {{ companyName }}
-                  </h3>
-
-                  <ShieldCheck
-                    class="h-4 w-4 shrink-0 text-emerald-500"
-                  />
-
-                </div>
-
-                <p
-                  class="mt-1 text-xs font-medium text-violet-600"
-                >
-                  {{ industry }}
-                </p>
-
-                <p class="mt-1 truncate text-[10px] text-slate-400">
-                  Legal:
-                  {{ cin || llpin || "jhgvjhvjhvb" }}
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <!-- COMPANY TAGLINE -->
-
-            <p
-              class="mt-4 text-xs italic leading-5 text-slate-500"
-            >
-              "Company tagline or mission statement will display
-              here."
-            </p>
-
-            <!-- DIVIDER -->
-
-            <div class="my-3 border-t border-slate-200"></div>
-
-
-            <!-- COMPANY INFORMATION -->
-
-            <div class="grid grid-cols-2 gap-y-3">
-
-              <div class="flex items-center gap-2">
-
-                <MapPin
-                  class="h-4 w-4 text-slate-400"
-                />
-
-                <span class="truncate text-xs text-slate-500">
-                  {{ location }}
-                </span>
-
-              </div>
-
-              <div class="flex items-center gap-2">
-
-                <Users
-                  class="h-4 w-4 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  {{ companySize }}
-                </span>
-
-              </div>
-
-              <div class="flex items-center gap-2">
-
-                <Building2
-                  class="h-4 w-4 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  {{ legalType }}
-                </span>
-
-              </div>
-
-              <div class="flex items-center gap-2">
-
-                <CalendarDays
-                  class="h-4 w-4 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  Est. {{ foundedYear }}
-                </span>
-
-              </div>
-
-            </div>
-
-            <!-- TAX VERIFICATION -->
-
-            <div class="mt-3 flex items-center justify-between">
-
-              <span
-                class="text-[10px] font-semibold text-slate-400"
-              >
-                Tax Verification
-              </span>
-
-              <span
-                class="text-[10px] font-medium"
-                :class="
-                  hasVerificationData
-                    ? 'text-emerald-500'
-                    : 'text-slate-400'
-                "
-              >
-                {{
-                  hasVerificationData
-                    ? "Documents Added"
-                    : "Pending Docs"
-                }}
-              </span>
-
-            </div>
-
-
-            <!-- COMPANY PROFILE BUTTON -->
-
-            <button
-              type="button"
-              class="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-xl bg-slate-100 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
-            >
-              <Globe class="h-4 w-4" />
-              Company Profile
-            </button>
-
-          </div>
-
-        </div>
-
-
-        <!-- =================================================
-             SECURITY / SANITIZATION CARD
-        ================================================== -->
-
-        <div
-          class="rounded-lg border border-indigo-100 bg-indigo-50/70 p-4"
-        >
-
-          <div class="flex items-center gap-2">
-
-            <ShieldCheck
-              class="h-5 w-5 text-indigo-600"
-            />
-
-            <h3
-              class="text-sm font-bold text-indigo-800"
-            >
-              Native DOM Instant Sanitization
-            </h3>
-
-          </div>
-
-          <ul
-            class="mt-3 space-y-2 text-xs text-indigo-700"
-          >
-
-            <li
-              v-for="item in securityItems"
-              :key="item"
-              class="flex gap-2"
-            >
-              <span>•</span>
-
-              <span>
-                {{ item }}
-              </span>
-            </li>
-
-          </ul>
-
-        </div>
-
-        </div>
       </aside>
 
     </div>

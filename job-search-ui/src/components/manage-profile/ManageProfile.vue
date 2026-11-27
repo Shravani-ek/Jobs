@@ -17,6 +17,12 @@ import ManageContactLocation from "./ManageContactLocation.vue";
 import ManageLegalTax from "./ManageLegalTax.vue";
 import ManageBrandingBio from "./ManageBrandingBio.vue";
 import ManageReviewSubmit from "./ManageReviewSubmit.vue";
+import {
+  registrationState,
+  previewCompanyName,
+  updateRegistrationState,
+  resetRegistrationState,
+} from "../../data/companyRegistration";
 
 const props = defineProps<{
   initialData?: {
@@ -54,35 +60,35 @@ const showRemoveToast = ref(false);
    REACTIVE FORM DATA
 ------------------------------------------------------------- */
 const profileForm = ref({
-  name: props.initialData?.name || "WebArtifacts",
-  tagline: props.initialData?.tagline || "Building digital experiences for a better tomorrow.",
-  industry: props.initialData?.industry || "IT Services & Consulting",
-  companySize: "51–200 employees",
-  foundedYear: "2020",
-  about: "WebArtifacts delivers cutting-edge digital products, cloud architectures, and user-centric web applications for high-growth startups and global enterprises.",
-  logoUrl: "",
+  name: previewCompanyName.value || props.initialData?.name || "WebArtifacts",
+  tagline: registrationState.tagline || props.initialData?.tagline || "Building digital experiences for a better tomorrow.",
+  industry: registrationState.industry || props.initialData?.industry || "IT Services & Consulting",
+  companySize: registrationState.companySize || "51–200 employees",
+  foundedYear: registrationState.foundedYear ? String(registrationState.foundedYear) : "2020",
+  about: registrationState.aboutCompany || "WebArtifacts delivers cutting-edge digital products, cloud architectures, and user-centric web applications for high-growth startups and global enterprises.",
+  logoUrl: registrationState.logoUrl || "",
 });
 
 const contactForm = ref({
-  email: "contact@webartifacts.com",
-  phone: "+91 9876543210",
-  website: props.initialData?.website || "https://webartifacts.com",
-  country: "India",
-  state: "Karnataka",
-  city: "Bangalore",
-  streetAddress: "402, Outer Ring Road, Tech Park",
-  pincode: "560103",
+  email: registrationState.email || "contact@webartifacts.com",
+  phone: registrationState.phone || "+91 9876543210",
+  website: registrationState.website || props.initialData?.website || "https://webartifacts.com",
+  country: registrationState.country || "India",
+  state: registrationState.state || "Karnataka",
+  city: registrationState.city || "Bangalore",
+  streetAddress: registrationState.streetAddress || "402, Outer Ring Road, Tech Park",
+  pincode: registrationState.pincode || "560103",
 });
 
 const legalForm = ref({
-  cin: "U72200KA2020PTC134567",
-  llpin: "",
-  pan: "AABCW1234D",
-  gstin: "29AABCW1234D1Z8",
-  udyam: "UDYAM-KR-03-0012345",
-  documentType: "Certificate of Incorporation",
-  documentNumber: "COI-2020-KA",
-  uploadedFileName: "incorporation_certificate.pdf",
+  cin: registrationState.cin || "U72200KA2020PTC134567",
+  llpin: registrationState.llpin || "",
+  pan: registrationState.pan || "AABCW1234D",
+  gstin: registrationState.gstin || "29AABCW1234D1Z8",
+  udyam: registrationState.udyam || "UDYAM-KR-03-0012345",
+  documentType: registrationState.documentType || "Certificate of Incorporation",
+  documentNumber: registrationState.documentNumber || "COI-2020-KA",
+  uploadedFileName: registrationState.uploadedFileName || "incorporation_certificate.pdf",
 });
 
 const brandingForm = ref({
@@ -92,6 +98,7 @@ const brandingForm = ref({
   linkedin: "https://linkedin.com/company/webartifacts",
   twitter: "https://x.com/webartifacts",
   github: "https://github.com/webartifacts",
+  coverUrl: registrationState.coverUrl || "/images/office-banner.jpg",
 });
 
 /* -------------------------------------------------------------
@@ -117,6 +124,34 @@ function prevStep() {
 
 function handleSaveAndPublish() {
   showSuccessNotification.value = true;
+
+  updateRegistrationState({
+    brandName: profileForm.value.name,
+    tagline: profileForm.value.tagline,
+    industry: profileForm.value.industry,
+    companySize: profileForm.value.companySize,
+    foundedYear: profileForm.value.foundedYear,
+    aboutCompany: profileForm.value.about,
+    logoUrl: profileForm.value.logoUrl,
+    email: contactForm.value.email,
+    phone: contactForm.value.phone,
+    website: contactForm.value.website,
+    country: contactForm.value.country,
+    state: contactForm.value.state,
+    city: contactForm.value.city,
+    streetAddress: contactForm.value.streetAddress,
+    pincode: contactForm.value.pincode,
+    cin: legalForm.value.cin,
+    llpin: legalForm.value.llpin,
+    pan: legalForm.value.pan,
+    gstin: legalForm.value.gstin,
+    udyam: legalForm.value.udyam,
+    documentType: legalForm.value.documentType,
+    documentNumber: legalForm.value.documentNumber,
+    uploadedFileName: legalForm.value.uploadedFileName,
+    coverUrl: brandingForm.value.coverUrl,
+  });
+
   emit("saved", {
     profile: profileForm.value,
     contact: contactForm.value,
@@ -131,6 +166,7 @@ function handleSaveAndPublish() {
 
 function confirmRemoveProfile() {
   showDeleteModal.value = false;
+  resetRegistrationState();
   profileForm.value = {
     name: "",
     tagline: "",
@@ -167,6 +203,7 @@ function confirmRemoveProfile() {
     linkedin: "",
     twitter: "",
     github: "",
+    coverUrl: "",
   };
   currentStep.value = 1;
   showRemoveToast.value = true;
@@ -229,7 +266,7 @@ function confirmRemoveProfile() {
       class="flex flex-col rounded-lg border border-slate-200 bg-white shadow-xs"
     >
       <!-- Stepper & Actions Header Row (Fixed Top) -->
-      <section class="shrink-0 sticky top-0 z-30 border-b border-slate-200 bg-white px-3.5 py-2 rounded-t-lg shadow-xs">
+      <section class="shrink-0 sticky top-0 z-10 border-b border-slate-200 bg-white px-3.5 py-2 rounded-t-lg shadow-xs">
         <div class="flex items-center justify-between gap-3 overflow-x-auto">
           <!-- 5 Steps (Text & Connectors, No Step Containers) -->
           <div class="flex flex-1 items-center justify-between gap-3 overflow-x-auto">

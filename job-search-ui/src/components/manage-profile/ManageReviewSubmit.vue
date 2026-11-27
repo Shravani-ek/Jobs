@@ -159,7 +159,7 @@ const agreementAccepted = ref(true);
       </div>
 
       <!-- Action Buttons (Sticky Fixed at Bottom) -->
-      <div class="sticky bottom-0 z-10 mt-4 -mx-5 sm:-mx-6 flex items-center justify-between border-t border-slate-200 bg-white px-4 sm:px-6 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] rounded-b-lg">
+      <div class="sticky bottom-0 z-20 mt-4 -mx-5 sm:-mx-6 flex items-center justify-between border-t border-slate-200 bg-white px-4 sm:px-5 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] rounded-b-lg">
         <button
           type="button"
           @click="emit('back')"

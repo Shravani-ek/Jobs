@@ -1,18 +1,23 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   BadgeCheck,
-  Building2,
-  Eye,
-  Globe,
-  CheckCircle2,
-  MapPin,
-  Users,
-  BriefcaseBusiness,
-  CalendarDays,
-  ShieldCheck,
   Sparkles,
+  ArrowLeft,
+  CheckCircle2,
+  ShieldCheck,
 } from "lucide-vue-next";
 import CompanyPreview from "../components/CompanyPreview.vue";
+import {
+  registrationState,
+  previewCompanyName,
+  previewLegalInfo,
+  previewLocation,
+  previewTagline,
+  previewWebsite,
+  previewTaxStatus,
+  previewVerified,
+} from "../data/companyRegistration";
 
 const emit = defineEmits<{
   (e: "back"): void;
@@ -23,63 +28,67 @@ const emit = defineEmits<{
    Company Information
 ---------------------------------- */
 
-const companyDetails = [
+const companyDetails = computed(() => [
   {
     label: "LEGAL NAME",
-    value: "fv f b",
+    value: registrationState.legalName || "Not provided",
   },
   {
     label: "DISPLAY NAME",
-    value: "fSDSAF",
+    value: registrationState.brandName || registrationState.legalName || "Not provided",
   },
   {
     label: "INDUSTRY",
-    value: "Software & IT Services",
+    value: registrationState.industry || "Not provided",
   },
   {
     label: "ORGANIZATION TYPE",
-    value: "Private",
+    value: registrationState.organizationType || "Not provided",
+  },
+  {
+    label: "FOUNDED YEAR",
+    value: registrationState.foundedYear ? String(registrationState.foundedYear) : "Not provided",
   },
   {
     label: "OFFICIAL EMAIL",
-    value: "ekresharavani@gmail.com",
+    value: registrationState.email || "Not provided",
   },
   {
     label: "CONTACT PHONE",
-    value: "+91 9850734450",
+    value: registrationState.phone || "Not provided",
   },
   {
     label: "HEADQUARTERS",
-    value: "Amravati, Maharashtra, India",
+    value: previewLocation.value || "Not provided",
   },
   {
     label: "PINCODE",
-    value: "234567",
+    value: registrationState.pincode || "Not provided",
   },
-];
+]);
 
 /* ---------------------------------
    Legal / Tax Information
 ---------------------------------- */
 
-const taxDetails = [
+const taxDetails = computed(() => [
   {
     label: "CIN",
-    value: "U72200MH2020PTC123456",
+    value: registrationState.cin || "N/A",
   },
   {
     label: "PAN",
-    value: "N/A",
+    value: registrationState.pan || "N/A",
   },
   {
     label: "GSTIN",
-    value: "N/A",
+    value: registrationState.gstin || "N/A",
   },
   {
     label: "UDYAM NO.",
-    value: "23456",
+    value: registrationState.udyam || "N/A",
   },
-];
+]);
 
 /* ---------------------------------
    Primary Contact
@@ -90,28 +99,7 @@ const primaryContact = {
   id: "21",
 };
 
-/* ---------------------------------
-   Preview Information
----------------------------------- */
 
-const previewDetails = [
-  {
-    label: "India",
-    icon: MapPin,
-  },
-  {
-    label: "11-50 employees",
-    icon: Users,
-  },
-  {
-    label: "Private",
-    icon: BriefcaseBusiness,
-  },
-  {
-    label: "Est. 2026",
-    icon: CalendarDays,
-  },
-];
 
 /* ---------------------------------
    Submit
@@ -123,15 +111,16 @@ function handleSubmit() {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 w-full flex-1 overflow-hidden">
-    <div class="grid h-full min-h-0 w-full grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+  <div class="flex flex-col h-full min-h-0 w-full flex-1 overflow-hidden">
+    <div class="grid h-full min-h-0 w-full grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
 
       <!-- =========================================
            LEFT : REVIEW REGISTRATION
       ========================================== -->
       <div
-        class="review-submit-scroll h-full min-h-0 overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        class="flex h-full min-h-0 flex-col rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden"
       >
+        <div class="review-submit-scroll min-h-0 flex-1 overflow-y-auto p-5 pb-4">
 
         <!-- Header -->
         <div
@@ -265,33 +254,30 @@ function handleSubmit() {
           </div>
         </div>
 
+        </div>
         <!-- =====================================
-             BOTTOM BUTTONS
+             BOTTOM BUTTONS (FIXED AT BOTTOM)
         ====================================== -->
-        <div
-          class="mt-8 flex items-center justify-between border-t border-slate-200 pt-5"
-        >
-
+        <div class="shrink-0 sticky bottom-0 z-20 flex items-center justify-between border-t border-slate-200 bg-white px-4 sm:px-5 py-2 rounded-b-lg shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
           <!-- Back -->
           <button
             type="button"
             @click="emit('back')"
-            class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 cursor-pointer"
           >
-            Back
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>Back</span>
           </button>
 
           <!-- Submit -->
           <button
             type="button"
             @click="handleSubmit"
-            class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 cursor-pointer"
           >
-            <Sparkles class="h-4 w-4" />
-
-            Submit Company Registration
+            <Sparkles class="h-3.5 w-3.5" />
+            <span>Submit Company Registration</span>
           </button>
-
         </div>
       </div>
 
@@ -299,187 +285,23 @@ function handleSubmit() {
       <!-- =========================================
            RIGHT : LIVE CARD PREVIEW
       ========================================== -->
-      <aside class="review-submit-scroll h-full min-h-0 min-w-0 overflow-y-auto pr-1">
+      <aside class="custom-scroll h-full min-h-0 min-w-0 overflow-y-auto pr-1">
         <CompanyPreview
-          company-name="fSDSAF"
-          industry="Software & IT Services"
-          legal-info="fv f b"
-          location="Amravati, Maharashtra, India"
-          company-size="11-50 employees"
-          organization-type="Private"
-          founded-year="2026"
-          tax-status="Document Attached"
-          verified
+          :company-name="previewCompanyName"
+          :industry="registrationState.industry"
+          :legal-info="previewLegalInfo"
+          :location="previewLocation"
+          :company-size="registrationState.companySize"
+          :organization-type="registrationState.organizationType"
+          :founded-year="registrationState.foundedYear"
+          :tagline="previewTagline"
+          :website="previewWebsite"
+          :logo-url="registrationState.logoUrl"
+          :cover-url="registrationState.coverUrl"
+          :tax-status="previewTaxStatus"
+          :verified="previewVerified"
+          profile-label="View Company Profile"
         />
-        <div v-if="false">
-
-        <!-- Preview Heading -->
-        <div class="mb-2 flex items-center justify-between">
-
-          <div
-            class="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-slate-500"
-          >
-            <Eye class="h-4 w-4 text-indigo-500" />
-            Live Card Preview
-          </div>
-
-          <span class="text-[11px] text-slate-400">
-            Employer Profile
-          </span>
-
-        </div>
-
-        <!-- Preview Card -->
-        <div
-          class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-        >
-
-          <div class="p-5">
-
-            <!-- Company Header -->
-            <div class="flex items-start gap-4">
-
-              <!-- Logo -->
-              <div
-                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50"
-              >
-                <Building2
-                  class="h-7 w-7 text-indigo-600"
-                />
-              </div>
-
-              <!-- Name -->
-              <div class="min-w-0">
-
-                <div class="flex items-center gap-2">
-
-                  <h3
-                    class="truncate text-[17px] font-bold text-slate-900"
-                  >
-                    fSDSAF
-                  </h3>
-
-                  <CheckCircle2
-                    class="h-4 w-4 shrink-0 text-emerald-500"
-                  />
-
-                </div>
-
-                <p
-                  class="text-[12px] font-medium text-indigo-600"
-                >
-                  Software & IT Services
-                </p>
-
-                <p
-                  class="text-[10px] text-slate-400"
-                >
-                  Legal: fv f b
-                </p>
-
-              </div>
-            </div>
-
-            <!-- Tagline -->
-            <p
-              class="mt-3 text-[11px] italic leading-5 text-slate-500"
-            >
-              "Company tagline or mission statement will display here."
-            </p>
-
-            <div class="my-3 border-t border-slate-200"></div>
-
-            <!-- Preview Details -->
-            <div
-              class="grid grid-cols-2 gap-x-4 gap-y-3"
-            >
-
-              <div
-                v-for="item in previewDetails"
-                :key="item.label"
-                class="flex items-center gap-2"
-              >
-                <component
-                  :is="item.icon"
-                  class="h-4 w-4 shrink-0 text-slate-400"
-                />
-
-                <span
-                  class="truncate text-[11px] text-slate-500"
-                >
-                  {{ item.label }}
-                </span>
-              </div>
-
-            </div>
-
-            <!-- Tax Verification -->
-            <div class="mt-4 flex items-center justify-between"
-            >
-              <span
-                class="text-[10px] font-medium text-slate-400"
-              >
-                Tax Verification
-              </span>
-
-              <span
-                class="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-600"
-              >
-                Document Attached
-              </span>
-            </div>
-
-            <!-- Company Profile Button -->
-            <button
-              type="button"
-              class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-100 py-2.5 text-[12px] font-medium text-slate-600"
-            >
-              <Globe class="h-4 w-4" />
-              Company Profile
-            </button>
-
-          </div>
-        </div>
-
-
-        <!-- =====================================
-             SANITIZATION INFORMATION
-        ====================================== -->
-        <div
-          class="mt-4 rounded-lg border border-indigo-100 bg-indigo-50/70 p-4"
-        >
-
-          <div class="flex items-center gap-2">
-            <ShieldCheck
-              class="h-4 w-4 text-indigo-600"
-            />
-
-            <p
-              class="text-[11px] font-bold text-indigo-700"
-            >
-              Native DOM Instant Sanitization
-            </p>
-          </div>
-
-          <ul
-            class="mt-2 space-y-1.5 pl-4 text-[11px] leading-4 text-indigo-600"
-          >
-            <li class="list-disc">
-              Invalid characters stripped instantly on keystroke
-            </li>
-
-            <li class="list-disc">
-              Search bar blocks special symbols
-            </li>
-
-            <li class="list-disc">
-              PAN, GSTIN & Phone strictly filtered per field rules
-            </li>
-          </ul>
-
-        </div>
-
-        </div>
       </aside>
 
     </div>

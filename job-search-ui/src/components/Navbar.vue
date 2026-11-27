@@ -76,7 +76,7 @@ function handleJobsSearchInput() {
 </script>
 
 <template>
-  <nav class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+  <nav class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-6 py-2">
       <div class="flex items-center gap-6">
         <div class="flex items-center gap-2">

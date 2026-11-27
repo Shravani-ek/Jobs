@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import {
+  registrationState,
+  previewCompanyName,
+  previewLegalInfo,
+  previewLocation,
+  previewTagline,
+  previewWebsite,
+  previewTaxStatus,
+  previewVerified,
+} from "../data/companyRegistration";
 
 import {
   Palette,
@@ -7,14 +17,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  MapPin,
-  Users,
-  CalendarDays,
-  Globe,
-  Globe2,
-  ShieldCheck,
   Eye,
-
+  Check,
+  Trash2,
 } from "lucide-vue-next";
 import CompanyPreview from "../components/CompanyPreview.vue";
 
@@ -31,25 +36,23 @@ const emit = defineEmits<{
    FORM DATA
 --------------------------------- */
 
-const tagline = ref("");
-const aboutCompany = ref("");
+const tagline = computed({
+  get: () => registrationState.tagline,
+  set: (v: string) => { registrationState.tagline = v; }
+});
+const aboutCompany = computed({
+  get: () => registrationState.aboutCompany,
+  set: (v: string) => { registrationState.aboutCompany = v; }
+});
 
-const website = ref("");
+const website = computed({
+  get: () => registrationState.website,
+  set: (v: string) => { registrationState.website = v; }
+});
 
 const selectedLogo = ref<File | null>(null);
-
-/* ---------------------------------
-   PREVIEW DATA
-   These can later come from
-   RegisterCompany.vue
---------------------------------- */
-
-const companyName = ref("Company Name");
-const industry = ref("Software & IT Services");
-const location = ref("India");
-const companySize = ref("11-50 employees");
-const organizationType = ref("Private");
-const foundedYear = ref("2026");
+const selectedCover = ref<File | null>(null);
+const coverPreviewUrl = ref<string>(registrationState.coverUrl || "");
 
 /* ---------------------------------
    BRANDING FIELDS
@@ -91,7 +94,7 @@ function updateField(
 }
 
 /* ---------------------------------
-   LOGO UPLOAD
+   LOGO UPLOAD & REMOVE
 --------------------------------- */
 
 function handleLogoUpload(event: Event) {
@@ -99,6 +102,7 @@ function handleLogoUpload(event: Event) {
 
   if (input.files && input.files.length > 0) {
     selectedLogo.value = input.files[0];
+    registrationState.logoUrl = URL.createObjectURL(input.files[0]);
   }
 }
 
@@ -110,16 +114,78 @@ function openLogoPicker() {
   input?.click();
 }
 
+function removeLogo() {
+  selectedLogo.value = null;
+  registrationState.logoUrl = "";
+  const input = document.getElementById(
+    "company-logo"
+  ) as HTMLInputElement | null;
+  if (input) {
+    input.value = "";
+  }
+}
+
 /* ---------------------------------
    LOGO PREVIEW
 --------------------------------- */
 
 const logoPreview = computed(() => {
+  if (registrationState.logoUrl) return registrationState.logoUrl;
   if (!selectedLogo.value) {
     return "";
   }
 
   return URL.createObjectURL(selectedLogo.value);
+});
+
+/* ---------------------------------
+   COVER IMAGE UPLOAD & PRESETS
+--------------------------------- */
+
+const coverPresets = [
+  { id: "office", name: "Modern Office", url: "/images/office-banner.jpg" },
+  { id: "building", name: "Corporate Tower", url: "/images/company-building.jpg" },
+];
+
+function handleCoverUpload(event: Event) {
+  const input = event.target as HTMLInputElement;
+
+  if (input.files && input.files.length > 0) {
+    const file = input.files[0];
+    selectedCover.value = file;
+    coverPreviewUrl.value = URL.createObjectURL(file);
+    registrationState.coverUrl = coverPreviewUrl.value;
+  }
+}
+
+function openCoverPicker() {
+  const input = document.getElementById(
+    "company-cover"
+  ) as HTMLInputElement | null;
+
+  input?.click();
+}
+
+function removeCover() {
+  selectedCover.value = null;
+  coverPreviewUrl.value = "";
+  registrationState.coverUrl = "";
+  const input = document.getElementById(
+    "company-cover"
+  ) as HTMLInputElement | null;
+  if (input) {
+    input.value = "";
+  }
+}
+
+function selectPresetCover(url: string) {
+  selectedCover.value = null;
+  coverPreviewUrl.value = url;
+  registrationState.coverUrl = url;
+}
+
+const activeCoverUrl = computed(() => {
+  return registrationState.coverUrl || "";
 });
 </script>
 
@@ -135,8 +201,9 @@ const logoPreview = computed(() => {
       ====================================================== -->
 
       <section
-        class="branding-bio-scroll h-full min-h-0 overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        class="flex h-full min-h-0 flex-col rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden"
       >
+        <div class="branding-bio-scroll min-h-0 flex-1 overflow-y-auto p-6 pb-4">
 
         <!-- HEADER -->
 
@@ -208,19 +275,32 @@ const logoPreview = computed(() => {
                 @change="handleLogoUpload"
               />
 
-              <button
-                type="button"
-                @click="openLogoPicker"
-                class="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              >
-                <ImagePlus class="h-4 w-4 text-violet-600" />
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="openLogoPicker"
+                  class="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  <ImagePlus class="h-4 w-4 text-violet-600" />
 
-                {{
-                  selectedLogo
-                    ? "Change Logo"
-                    : "Upload Logo"
-                }}
-              </button>
+                  {{
+                    selectedLogo
+                      ? "Change Logo"
+                      : "Upload Logo"
+                  }}
+                </button>
+
+                <button
+                  v-if="selectedLogo"
+                  type="button"
+                  @click="removeLogo"
+                  class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-rose-600 transition hover:bg-rose-50 cursor-pointer"
+                  title="Remove logo"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                  <span>Remove</span>
+                </button>
+              </div>
 
               <p class="mt-1 text-[11px] text-slate-400">
                 PNG, JPG or WEBP. Recommended 400 × 400px.
@@ -230,6 +310,122 @@ const logoPreview = computed(() => {
 
           </div>
 
+        </div>
+
+        <!-- =================================================
+             COVER IMAGE / BANNER
+        ================================================== -->
+        <div class="mt-4 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <label class="block text-xs font-bold tracking-wide text-slate-700">
+                COVER IMAGE / BANNER
+              </label>
+              <p class="text-[11px] text-slate-500">
+                Prominent hero banner displayed on your public employer profile &amp; live preview.
+              </p>
+            </div>
+            <span
+              v-if="coverPreviewUrl"
+              class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200"
+            >
+              <Check class="h-3 w-3" />
+              <span>Cover active</span>
+            </span>
+          </div>
+
+          <!-- Cover Preview & Controls -->
+          <div
+            class="relative h-32 sm:h-36 w-full rounded-lg border border-slate-200 overflow-hidden bg-slate-900 group shadow-xs"
+          >
+            <!-- Background Image -->
+            <img
+              v-if="activeCoverUrl"
+              :src="activeCoverUrl"
+              alt="Company cover banner preview"
+              class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+            />
+            <div
+              v-else
+              class="h-full w-full bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 flex items-center justify-center"
+            >
+              <div class="text-center text-slate-400 text-xs">
+                <ImagePlus class="h-5 w-5 mx-auto mb-1 text-slate-500" />
+                <span>No cover banner chosen yet</span>
+              </div>
+            </div>
+
+            <!-- Subtle Gradient & Controls Overlay -->
+            <div
+              class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-black/20 flex flex-col justify-between p-3"
+            >
+              <!-- Top bar tags -->
+              <div class="flex items-center justify-between">
+                <span class="rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                  {{ selectedCover ? 'Custom Upload' : (coverPreviewUrl ? 'Preset Selected' : 'No Cover Selected') }}
+                </span>
+                <span class="text-[10px] text-slate-300 font-medium bg-black/50 px-2 py-0.5 rounded backdrop-blur-xs">
+                  1200 × 350
+                </span>
+              </div>
+
+              <!-- Bottom Actions Bar -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <input
+                    id="company-cover"
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    class="hidden"
+                    @change="handleCoverUpload"
+                  />
+
+                  <button
+                    type="button"
+                    @click="openCoverPicker"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/95 px-3 text-xs font-semibold text-slate-800 shadow-md backdrop-blur-xs transition hover:bg-white hover:text-violet-600 cursor-pointer"
+                  >
+                    <ImagePlus class="h-3.5 w-3.5 text-violet-600" />
+                    <span>{{ selectedCover ? 'Change Cover' : 'Upload Cover Image' }}</span>
+                  </button>
+
+                  <button
+                    v-if="coverPreviewUrl"
+                    type="button"
+                    @click="removeCover"
+                    class="inline-flex h-8 items-center gap-1 rounded-lg bg-black/60 px-2.5 text-xs font-semibold text-rose-300 shadow-md backdrop-blur-xs transition hover:bg-rose-600 hover:text-white cursor-pointer"
+                    title="Remove cover banner"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+
+                <!-- Presets -->
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] text-slate-300 hidden sm:inline">Presets:</span>
+                  <button
+                    v-for="preset in coverPresets"
+                    :key="preset.id"
+                    type="button"
+                    @click="selectPresetCover(preset.url)"
+                    class="rounded-md px-2 py-1 text-[10px] font-semibold transition cursor-pointer backdrop-blur-xs"
+                    :class="
+                      activeCoverUrl === preset.url && !selectedCover
+                        ? 'bg-violet-600 text-white shadow-xs'
+                        : 'bg-black/50 text-slate-200 hover:bg-black/70 hover:text-white'
+                    "
+                  >
+                    {{ preset.name }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-1.5 text-[11px] text-slate-400">
+            Recommended dimensions: 1200 × 350px. Supports PNG, JPG, or WEBP (Max 5MB).
+          </p>
         </div>
 
 
@@ -328,37 +524,29 @@ const logoPreview = computed(() => {
         </div>
 
 
+        </div>
         <!-- =================================================
-             FOOTER
+             FOOTER (FIXED AT BOTTOM)
         ================================================== -->
-
-        <div
-          class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5"
-        >
-
+        <div class="shrink-0 sticky bottom-0 z-20 flex items-center justify-between border-t border-slate-200 bg-white px-4 sm:px-5 py-2 rounded-b-lg shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
           <button
             type="button"
             @click="emit('back')"
-            class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 cursor-pointer"
           >
-            <ArrowLeft class="h-4 w-4" />
-
-            Back
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>Back</span>
           </button>
-
 
           <button
             type="button"
             @click="emit('continue')"
-            class="inline-flex h-10 items-center gap-2 rounded-lg bg-violet-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#4338CA] focus:outline-none focus:ring-2 focus:ring-indigo-200 cursor-pointer"
           >
-            Continue
-
-            <ArrowRight class="h-4 w-4" />
+            <span>Save &amp; Continue</span>
+            <ArrowRight class="h-3.5 w-3.5" />
           </button>
-
         </div>
-
       </section>
 
 
@@ -366,273 +554,23 @@ const logoPreview = computed(() => {
            RIGHT : LIVE CARD PREVIEW
       ====================================================== -->
 
-      <aside class="branding-bio-scroll h-full min-h-0 min-w-0 overflow-y-auto space-y-4 pr-1">
+      <aside class="custom-scroll h-full min-h-0 min-w-0 overflow-y-auto pr-1">
         <CompanyPreview
-          :company-name="companyName"
-          :industry="industry"
-          :location="location"
-          :company-size="companySize"
-          :organization-type="organizationType"
-          :founded-year="foundedYear"
-          :tagline="tagline"
-          :website="website"
-          :logo-url="logoPreview"
+          :company-name="previewCompanyName"
+          :industry="registrationState.industry"
+          :legal-info="previewLegalInfo"
+          :location="previewLocation"
+          :company-size="registrationState.companySize"
+          :organization-type="registrationState.organizationType"
+          :founded-year="registrationState.foundedYear"
+          :tagline="previewTagline"
+          :website="previewWebsite"
+          :logo-url="registrationState.logoUrl"
+          :cover-url="registrationState.coverUrl"
+          :tax-status="previewTaxStatus"
+          :verified="previewVerified"
           profile-label="View Company Profile"
         />
-        <div v-if="false">
-
-        <!-- PREVIEW CARD -->
-
-        <div
-          class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
-        >
-
-          <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-
-            <div class="flex items-center gap-2">
-
-              <Eye class="h-4 w-4 text-violet-600" />
-
-              <span class="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Live Card Preview
-              </span>
-
-            </div>
-
-            <span class="text-xs text-slate-400">
-              Employer Profile
-            </span>
-
-          </div>
-
-          <div class="p-5">
-
-            <!-- COMPANY -->
-
-            <div class="flex items-start gap-3">
-
-              <div
-                class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-violet-50"
-              >
-
-                <img
-                  v-if="logoPreview"
-                  :src="logoPreview"
-                  alt="Company logo"
-                  class="h-full w-full object-cover"
-                />
-
-                <Building2
-                  v-else
-                  class="h-7 w-7 text-violet-600"
-                />
-
-              </div>
-
-
-              <div class="min-w-0">
-
-                <div
-                  class="flex items-center gap-1"
-                >
-
-                  <h3
-                    class="truncate text-base font-bold text-slate-900"
-                  >
-                    {{ companyName }}
-                  </h3>
-
-                  <ShieldCheck
-                    class="h-4 w-4 shrink-0 text-emerald-500"
-                  />
-
-                </div>
-
-                <p
-                  class="text-xs font-medium text-violet-600"
-                >
-                  {{ industry }}
-                </p>
-
-                <p class="text-[10px] text-slate-400">
-                  Official Employer
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <!-- TAGLINE -->
-
-            <p
-              class="mt-3 text-xs italic leading-5 text-slate-500"
-            >
-              {{
-                tagline ||
-                '"Company tagline or mission statement will display here."'
-              }}
-            </p>
-
-
-            <!-- DIVIDER -->
-
-            <div
-              class="my-3 border-t border-slate-200"
-            ></div>
-
-
-            <!-- COMPANY DETAILS -->
-
-            <div class="grid grid-cols-2 gap-y-3">
-
-              <div class="flex items-center gap-2">
-
-                <MapPin
-                  class="h-4 w-4 shrink-0 text-slate-400"
-                />
-
-                <span
-                  class="truncate text-xs text-slate-500"
-                >
-                  {{ location }}
-                </span>
-
-              </div>
-
-
-              <div class="flex items-center gap-2">
-
-                <Users
-                  class="h-4 w-4 shrink-0 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  {{ companySize }}
-                </span>
-
-              </div>
-
-
-              <div class="flex items-center gap-2">
-
-                <Building2
-                  class="h-4 w-4 shrink-0 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  {{ organizationType }}
-                </span>
-
-              </div>
-
-
-              <div class="flex items-center gap-2">
-
-                <CalendarDays
-                  class="h-4 w-4 shrink-0 text-slate-400"
-                />
-
-                <span class="text-xs text-slate-500">
-                  Est. {{ foundedYear }}
-                </span>
-
-              </div>
-
-            </div>
-
-
-            <div
-              v-if="website"
-              class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4"
-            >
-              <Globe
-                class="h-4 w-4 text-violet-500"
-              />
-
-              <span
-                class="truncate text-xs font-medium text-violet-600"
-              >
-                {{ website }}
-              </span>
-
-            </div>
-
-
-            <!-- TAX VERIFICATION -->
-
-            <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-
-              <span class="text-[10px] font-bold text-slate-400">
-                Tax Verification
-              </span>
-
-              <span class="text-[10px] text-slate-400">
-                Pending Docs
-              </span>
-
-            </div>
-
-
-            <!-- PROFILE BUTTON -->
-
-            <button
-              type="button"
-              class="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-100 text-sm font-semibold text-slate-600 transition hover:bg-slate-200"
-            >
-              <Globe2 class="h-5 w-5" />
-
-              View Company Profile
-            </button>
-
-          </div>
-
-        </div>
-
-
-           <!-- =================================================
-             SECURITY / SANITIZATION CARD
-           ================================================== -->
-
-        <div
-          class="mt-4 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-4"
-        >
-
-          <div class="flex items-center gap-2">
-
-            <ShieldCheck
-              class="h-4 w-4 text-indigo-600"
-            />
-
-            <h3
-              class="text-xs font-bold text-indigo-800"
-            >
-              Native DOM Instant Sanitization
-            </h3>
-
-          </div>
-
-          <ul
-            class="mt-2 space-y-2 pl-4 text-[11px] leading-4 text-indigo-700"
-          >
-
-            <li class="list-disc">
-              Invalid characters stripped instantly on keystroke
-            </li>
-
-            <li class="list-disc">
-              Search bar blocks special symbols
-            </li>
-
-            <li class="list-disc">
-              PAN, GSTIN & Phone strictly filtered per field rules
-            </li>
-
-          </ul>
-
-        </div>
-
-        </div>
       </aside>
 
     </div>

@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, ref, reactive, onMounted, nextTick } from "vue";
+import { computed, ref, reactive, onMounted, nextTick, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import Navbar from "../components/Navbar.vue";
@@ -8,6 +8,16 @@ import ManageBusiness from "../components/ManageBusiness.vue";
 import CreateJob from "../components/CreateJob.vue";
 import ManageProfile from "../components/manage-profile/ManageProfile.vue";
 import CreatePostModal from "../components/CreatePostModal.vue";
+import {
+  registrationState,
+  previewCompanyName,
+  previewLocation,
+  previewVerified,
+  getCompanyInitials,
+  formatWebsiteDisplay,
+  updateRegistrationState,
+  resetRegistrationState,
+} from "../data/companyRegistration";
 
 import {
   Building2,
@@ -51,21 +61,87 @@ const props = defineProps<{
    COMPANY DATA
 ========================================================= */
 
-const company = reactive({
-  name: "WebArtifacts",
-  shortName: "WA",
-  tagline: "Building modern digital experiences",
+export interface CompanyDashboardData {
+  name: string;
+  shortName: string;
+  tagline: string;
+  headline: string;
+  description: string;
+  location: string;
+  website: string;
+  websiteDisplay: string;
+  industry: string;
+  size: string;
+  foundedYear: string;
+  verified: boolean;
+  companyCount: number;
+  coverUrl: string;
+  logoUrl: string;
+}
+
+const company = reactive<CompanyDashboardData>({
+  name: previewCompanyName.value || "WebArtifacts",
+  shortName: getCompanyInitials(previewCompanyName.value) || "WA",
+  tagline: registrationState.tagline || "Building modern digital experiences",
   headline: "WE ARE A TECHNOLOGY-FOCUSED COMPANY COMMITTED TO DELIVERING INNOVATIVE DIGITAL SOLUTIONS...",
-  description: "We are a technology-focused company committed to delivering innovative digital solutions that help businesses grow and improve their operations. We provide reliable software and cloud architectures.",
-  location: "Pune, Maharashtra, India",
-  website: "https://www.webartifacts.com",
-  websiteDisplay: "www.webartifacts.com",
-  industry: "Software & IT Services",
-  size: "11-50 employees",
-  foundedYear: "2026",
-  verified: true,
+  description: registrationState.aboutCompany || registrationState.tagline || "We are a technology-focused company committed to delivering innovative digital solutions that help businesses grow and improve their operations. We provide reliable software and cloud architectures.",
+  location: previewLocation.value || "Pune, Maharashtra, India",
+  website: registrationState.website || "https://www.webartifacts.com",
+  websiteDisplay: formatWebsiteDisplay(registrationState.website) || "www.webartifacts.com",
+  industry: registrationState.industry || "Software & IT Services",
+  size: registrationState.companySize || "11-50 employees",
+  foundedYear: registrationState.foundedYear ? String(registrationState.foundedYear) : "2026",
+  verified: previewVerified.value || false,
   companyCount: 2,
+  coverUrl: registrationState.coverUrl || "/images/office-banner.jpg",
+  logoUrl: registrationState.logoUrl || "",
 });
+
+function syncCompanyFromRegistration() {
+  const regName = previewCompanyName.value;
+  if (regName) {
+    company.name = regName;
+    company.shortName = getCompanyInitials(regName);
+  }
+  if (registrationState.tagline) {
+    company.tagline = registrationState.tagline;
+    company.description = registrationState.tagline;
+  }
+  if (registrationState.industry) {
+    company.industry = registrationState.industry;
+  }
+  if (registrationState.companySize) {
+    company.size = registrationState.companySize;
+  }
+  if (registrationState.foundedYear) {
+    company.foundedYear = String(registrationState.foundedYear);
+  }
+  if (registrationState.website) {
+    company.website = registrationState.website;
+    company.websiteDisplay = formatWebsiteDisplay(registrationState.website);
+  }
+  const loc = previewLocation.value;
+  if (loc) {
+    company.location = loc;
+  }
+  if (registrationState.logoUrl !== undefined) {
+    company.logoUrl = registrationState.logoUrl;
+  }
+  if (registrationState.coverUrl) {
+    company.coverUrl = registrationState.coverUrl;
+  }
+  if (previewVerified.value) {
+    company.verified = true;
+  }
+}
+
+watch(
+  registrationState,
+  () => {
+    syncCompanyFromRegistration();
+  },
+  { immediate: true, deep: true }
+);
 
 /* =========================================================
    JOB DATA
@@ -95,6 +171,8 @@ onMounted(() => {
     activeDashboardTab.value = "Create Job";
   } else if (route.path === "/manage-profile" || route.query.tab === "manage-profile") {
     activeDashboardTab.value = "Manage Profile";
+  } else if (route.query.tab === "manage-business") {
+    activeDashboardTab.value = "Manage Business";
   }
 });
 
@@ -366,33 +444,83 @@ const selectFilter = (filter: string) => {
 function handleProfileSaved(data: any) {
   if (data?.profile?.name) {
     company.name = data.profile.name;
-    const parts = data.profile.name.trim().split(/\s+/);
-    company.shortName = parts.length > 1
-      ? (parts[0][0] + parts[1][0]).toUpperCase()
-      : data.profile.name.slice(0, 2).toUpperCase();
+    company.shortName = getCompanyInitials(data.profile.name);
   }
   if (data?.profile?.tagline) {
+    company.tagline = data.profile.tagline;
     company.description = data.profile.tagline;
   }
   if (data?.profile?.industry) {
     company.industry = data.profile.industry;
   }
-  if (data?.contact?.city || data?.contact?.country) {
-    company.location = [data.contact.city, data.contact.country].filter(Boolean).join(", ");
+  if (data?.profile?.companySize) {
+    company.size = data.profile.companySize;
   }
-  if (data?.contact?.website) {
-    company.website = data.contact.website;
+  if (data?.profile?.foundedYear) {
+    company.foundedYear = String(data.profile.foundedYear);
   }
+  if (data?.profile?.logoUrl !== undefined) {
+    company.logoUrl = data.profile.logoUrl;
+  }
+  if (data?.contact) {
+    const locParts = [data.contact.city, data.contact.state, data.contact.country].filter(Boolean);
+    if (locParts.length > 0) {
+      company.location = locParts.join(", ");
+    }
+    if (data.contact.website) {
+      company.website = data.contact.website;
+      company.websiteDisplay = formatWebsiteDisplay(data.contact.website);
+    }
+  }
+  if (data?.branding?.coverUrl) {
+    company.coverUrl = data.branding.coverUrl;
+  }
+
+  // Update registrationState so it persists
+  updateRegistrationState({
+    brandName: data?.profile?.name || registrationState.brandName,
+    legalName: data?.profile?.legalName || registrationState.legalName,
+    tagline: data?.profile?.tagline || registrationState.tagline,
+    industry: data?.profile?.industry || registrationState.industry,
+    companySize: data?.profile?.companySize || registrationState.companySize,
+    foundedYear: data?.profile?.foundedYear || registrationState.foundedYear,
+    aboutCompany: data?.profile?.about || registrationState.aboutCompany,
+    logoUrl: data?.profile?.logoUrl !== undefined ? data.profile.logoUrl : registrationState.logoUrl,
+    email: data?.contact?.email || registrationState.email,
+    phone: data?.contact?.phone || registrationState.phone,
+    website: data?.contact?.website || registrationState.website,
+    country: data?.contact?.country || registrationState.country,
+    state: data?.contact?.state || registrationState.state,
+    city: data?.contact?.city || registrationState.city,
+    streetAddress: data?.contact?.streetAddress || registrationState.streetAddress,
+    pincode: data?.contact?.pincode || registrationState.pincode,
+    cin: data?.legal?.cin || registrationState.cin,
+    llpin: data?.legal?.llpin || registrationState.llpin,
+    pan: data?.legal?.pan || registrationState.pan,
+    gstin: data?.legal?.gstin || registrationState.gstin,
+    udyam: data?.legal?.udyam || registrationState.udyam,
+    documentType: data?.legal?.documentType || registrationState.documentType,
+    documentNumber: data?.legal?.documentNumber || registrationState.documentNumber,
+    uploadedFileName: data?.legal?.uploadedFileName || registrationState.uploadedFileName,
+    coverUrl: data?.branding?.coverUrl || registrationState.coverUrl,
+  });
 }
 
 function handleProfileRemoved() {
+  resetRegistrationState();
   company.name = "WebArtifacts";
   company.shortName = "WA";
+  company.tagline = "Building modern digital experiences";
   company.description = "No company description added yet.";
   company.location = "Not specified";
   company.website = "";
+  company.websiteDisplay = "";
   company.industry = "";
+  company.size = "";
+  company.foundedYear = "";
   company.verified = false;
+  company.logoUrl = "";
+  company.coverUrl = "/images/office-banner.jpg";
 }
 </script>
 
@@ -440,10 +568,17 @@ function handleProfileRemoved() {
         <div class="flex items-center px-3 py-2 border-b border-slate-100">
           <div class="flex items-center gap-2.5 min-w-0 flex-1" :class="isExpanded ? '' : 'justify-center'">
             <div
+              v-if="!company.logoUrl"
               class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563EB] via-indigo-600 to-cyan-500 text-xs font-black text-white shadow-sm shadow-blue-500/20 select-none"
             >
               {{ company.shortName || 'WA' }}
             </div>
+            <img
+              v-else
+              :src="company.logoUrl"
+              alt="Logo"
+              class="h-9 w-9 shrink-0 rounded-full object-contain bg-white border border-slate-200"
+            />
 
             <div v-if="isExpanded" class="min-w-0 flex-1 overflow-hidden transition-opacity duration-200">
               <div class="flex items-center gap-1">
@@ -552,8 +687,9 @@ function handleProfileRemoved() {
 
             <div class="mt-1 flex items-center justify-between rounded-lg p-2 hover:bg-slate-50 transition">
               <div class="flex items-center gap-2 min-w-0">
-                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white shrink-0">
-                  WA
+                <div class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white shrink-0 overflow-hidden">
+                  <img v-if="company.logoUrl" :src="company.logoUrl" class="h-full w-full object-cover" />
+                  <span v-else>{{ company.shortName || 'WA' }}</span>
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-slate-800 truncate">{{ company.name || 'WebArtifacts' }}</p>
@@ -595,7 +731,11 @@ function handleProfileRemoved() {
           v-if="showHeroCard"
           class="shrink-0 relative overflow-hidden border-slate-200/80 bg-slate-900 min-h-[200px] sm:min-h-[280px] md:min-h-[300px] flex items-center shadow-xs select-none"
           :class="activeDashboardTab === 'Manage Business' ? 'rounded-t-lg border-x border-t' : 'rounded-lg border mb-2'"
-          style="background-image: url('/images/office-banner.jpg'); background-size: cover; background-position: center;"
+          :style="{
+            backgroundImage: `url('${company.coverUrl || '/images/office-banner.jpg'}')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }"
         >
           <!-- Atmospheric Gradient Overlay (Deep Navy fading left-to-right) -->
           <div
@@ -610,13 +750,24 @@ function handleProfileRemoved() {
             <div class="flex items-center gap-4 sm:gap-6">
               <!-- Large White Logo Box -->
               <div
-                class="flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-2xl bg-white p-2.5 shadow-xl ring-1 ring-black/5 select-none"
+                class="flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-2xl bg-white p-2.5 shadow-xl ring-1 ring-black/5 select-none overflow-hidden"
               >
+                <img
+                  v-if="company.logoUrl"
+                  :src="company.logoUrl"
+                  alt="Company Logo"
+                  class="h-full w-full object-contain rounded-xl"
+                />
                 <span
+                  v-else-if="company.shortName"
                   class="text-3xl sm:text-4xl font-black tracking-tighter bg-gradient-to-br from-[#2563EB] via-indigo-600 to-violet-600 bg-clip-text text-transparent"
                 >
-                  WA
+                  {{ company.shortName }}
                 </span>
+                <Building2
+                  v-else
+                  class="h-10 w-10 text-slate-400"
+                />
               </div>
 
               <!-- Company Details -->
@@ -628,6 +779,7 @@ function handleProfileRemoved() {
                   </h1>
                   <!-- Blue Verified Badge -->
                   <span
+                    v-if="company.verified"
                     class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-xs"
                     title="Verified Employer"
                   >
@@ -646,46 +798,39 @@ function handleProfileRemoved() {
                 >
                   <!-- Website -->
                   <a
-                    :href="company.website || 'https://www.webartifacts.com'"
+                    v-if="company.website"
+                    :href="company.website.startsWith('http') ? company.website : `https://${company.website}`"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="flex items-center gap-1.5 hover:text-white transition"
                   >
                     <Globe class="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                    <span>{{ company.websiteDisplay || 'www.webartifacts.com' }}</span>
+                    <span>{{ company.websiteDisplay || company.website }}</span>
                   </a>
+                  <span v-else class="flex items-center gap-1.5 text-slate-400">
+                    <Globe class="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <span>Website not added</span>
+                  </span>
 
                   <!-- Location -->
-                  <span class="flex items-center gap-1.5">
+                  <span v-if="company.location" class="flex items-center gap-1.5">
                     <MapPin class="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                    <span>{{ company.location || 'Pune, Maharashtra, India' }}</span>
+                    <span>{{ company.location }}</span>
                   </span>
 
                   <!-- Company Size -->
-                  <span class="flex items-center gap-1.5">
+                  <span v-if="company.size" class="flex items-center gap-1.5">
                     <Users class="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                    <span>{{ company.size || '11-50 employees' }}</span>
+                    <span>{{ company.size }}</span>
                   </span>
 
                   <!-- Founded Year -->
-                  <span class="flex items-center gap-1.5">
+                  <span v-if="company.foundedYear" class="flex items-center gap-1.5">
                     <Calendar class="h-3.5 w-3.5 text-slate-300 shrink-0" />
-                    <span>Est. {{ company.foundedYear || '2026' }}</span>
+                    <span>Est. {{ company.foundedYear }}</span>
                   </span>
                 </div>
               </div>
-            </div>
-
-            <!-- RIGHT: Inspiring Brand Slogan / Mantra Typography -->
-            <div class="hidden lg:flex flex-col items-start pr-6 select-none">
-              <div class="text-[#0f172a] font-black text-xl sm:text-2xl leading-[1.12] tracking-tight">
-                <div>Better</div>
-                <div>Technology</div>
-                <div>Brighter</div>
-                <div>Tomorrow</div>
-              </div>
-              <!-- Small Accent Bar -->
-              <div class="mt-2.5 h-1 w-10 rounded-full bg-[#2563EB]" />
             </div>
           </div>
         </div>
@@ -693,7 +838,7 @@ function handleProfileRemoved() {
         <!-- STICKY SUB-NAVBAR TABS BAR (STOPS ON REACHING TOP, KEEPS FIXED THERE) -->
         <div
           v-if="showHeroCard && activeDashboardTab === 'Manage Business'"
-          class="sticky top-0 z-30 shrink-0 flex items-center gap-1 sm:gap-6 overflow-x-auto rounded-b-lg border-x border-b border-t border-slate-200/80 bg-white shadow-xs px-4 sm:px-6 py-1 scrollbar-none mb-2"
+          class="sticky top-0 z-10 shrink-0 flex items-center gap-1 sm:gap-6 overflow-x-auto rounded-b-lg border-x border-b border-t border-slate-200/80 bg-white shadow-xs px-4 sm:px-6 py-1 scrollbar-none mb-2"
           style="scrollbar-width: none; -ms-overflow-style: none;"
         >
           <button
@@ -739,6 +884,9 @@ function handleProfileRemoved() {
 <!-- Manage Business -->
 <ManageBusiness
   v-else-if="activeDashboardTab === 'Manage Business'"
+  :company-name="company.name"
+  :company-tagline="company.tagline"
+  :website="company.website"
 />
 
 <!-- Manage Profile -->
@@ -746,7 +894,7 @@ function handleProfileRemoved() {
   <ManageProfile
     :initial-data="{
       name: company.name,
-      tagline: company.description,
+      tagline: company.tagline,
       industry: company.industry,
       location: company.location,
       website: company.website,
